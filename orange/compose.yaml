@@ -13,7 +13,10 @@ name: orange
 #                   app's callback URL, so it needs the app's key and secret)
 #   portfolio-jobs  scheduler, New York time: a daily chain on trading days at 8 pm (ingest,
 #                   hive, forecasts, the accounts) and a weekly chain Saturdays at 6 am (EDGAR,
-#                   FRED, delisted stocks, price spot check, then the weekly backtests)
+#                   FRED, delisted stocks, price spot check, then the weekly backtests); beside
+#                   it an internal address (127.0.0.1:8102, on orange's loopback only, on a
+#                   network of its own) that portfolio-private's Update from Schwab button calls
+#                   with JOBS_TOKEN
 # Data lives on the NVMe at /home/nick/portfolio-data, outside this repo: one folder per source
 # (alpaca/, sharadar/, edgar/, ...), the derived tables and results; trading/ holds the paper
 # account records (operational history, kept apart from market data).
@@ -55,6 +58,9 @@ services:
       - SCHWAB_CLIENT_ID=${SCHWAB_CLIENT_ID:-}
       - SCHWAB_CLIENT_SECRET=${SCHWAB_CLIENT_SECRET:-}
       - SCHWAB_CALLBACK_URL=${SCHWAB_CALLBACK_URL:-}
+      # portfolio-jobs' internal address and its secret (Update from Schwab); unset hides the button
+      - JOBS_URL=http://127.0.0.1:8102
+      - JOBS_TOKEN=${JOBS_TOKEN:-}
     volumes:
       - /home/nick/portfolio-data:/data:ro
       - /home/nick/portfolio-data/trading:/trading:ro
@@ -74,11 +80,17 @@ services:
     <<: *portfolio
     container_name: portfolio-jobs
     command: plab schedule
-    env_file: .env  # Alpaca and Schwab keys; see example.env
+    env_file: .env  # Alpaca and Schwab keys, JOBS_TOKEN; see example.env
+    networks: [jobs]  # its own network: portfolio-web (default network) can't reach its address
+    ports:
+      - "127.0.0.1:8102:8102"  # the internal address, on orange's loopback only (JOBS_TOKEN)
     volumes:
       - /home/nick/portfolio-data:/data
       - /home/nick/portfolio-data/trading:/trading
     mem_limit: 10g
     cpus: 6
     healthcheck:
-      disable: true  # no HTTP server in this role
+      disable: true  # its only HTTP server answers token holders
+
+networks:
+  jobs: {}
