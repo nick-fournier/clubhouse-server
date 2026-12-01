@@ -18,8 +18,8 @@ name: orange
 #                   network of its own) that portfolio-private's Update from Schwab button calls
 #                   with JOBS_TOKEN
 # Data lives on the NVMe at /home/nick/portfolio-data, outside this repo: one folder per source
-# (alpaca/, sharadar/, edgar/, ...), the derived tables and results; trading/ holds the paper
-# account records (operational history, kept apart from market data).
+# (sharadar/, edgar/, fred/, ...), the derived tables and results; trading/ holds the accounts'
+# records (operational history, kept apart from market data).
 
 x-portfolio: &portfolio
   image: nichfournier/portfolio-lab:latest
@@ -54,7 +54,7 @@ services:
       - PORTFOLIO_TRADING_DIR=/trading
       # the one Tailscale login let in; set in .env (this repo is public)
       - PORTFOLIO_PRIVATE_USER=${PORTFOLIO_PRIVATE_USER:?set PORTFOLIO_PRIVATE_USER in .env}
-      # the Schwab app, for the login page; the Alpaca keys stay out of this container
+      # the Schwab app, for the login page; the data keys stay out of this container
       - SCHWAB_CLIENT_ID=${SCHWAB_CLIENT_ID:-}
       - SCHWAB_CLIENT_SECRET=${SCHWAB_CLIENT_SECRET:-}
       - SCHWAB_CALLBACK_URL=${SCHWAB_CALLBACK_URL:-}
@@ -80,7 +80,7 @@ services:
     <<: *portfolio
     container_name: portfolio-jobs
     command: plab schedule
-    env_file: .env  # Alpaca and Schwab keys, JOBS_TOKEN; see example.env
+    env_file: .env  # the data and Schwab keys, JOBS_TOKEN; see example.env
     networks: [jobs]  # its own network: portfolio-web (default network) can't reach its address
     ports:
       - "127.0.0.1:8102:8102"  # the internal address, on orange's loopback only (JOBS_TOKEN)
