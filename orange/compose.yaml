@@ -88,6 +88,8 @@ services:
       - /home/nick/portfolio-data:/data
       - /home/nick/portfolio-data/trading:/trading
     mem_limit: 10g
+    memswap_limit: 10g  # = mem_limit: no swap. With swap a fit past 10 GB crawled for hours
+                        # (2026-11-30); without, it is killed at once and alerted
     cpus: 6
     healthcheck:
       disable: true  # its only HTTP server answers token holders
